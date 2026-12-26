@@ -23,18 +23,44 @@ export function measure(out, back) {
 /** How big the spot is far from here: width and height in metres at a distance. */
 export const hides = (deg, metres) => 2 * metres * tan(deg / 2);
 
-/** Smooth closed outline through points given as radius per direction. */
-export function outline(radii, n = 72) {
-  const m = radii.length;
-  return Array.from({ length: n }, (_, k) => {
-    const t = (k / n) * m,
-      i = Math.floor(t),
-      f = t - i,
-      p = (j) => radii[(((i + j) % m) + m) % m],
-      a = (k / n) * 2 * Math.PI;
-    const r = p(0) + 0.5 * f * (p(1) - p(-1) + f * (2 * p(-1) - 5 * p(0) + 4 * p(1) - p(2) + f * (3 * (p(0) - p(1)) + p(2) - p(-1))));
-    return [Math.cos(a) * r, Math.sin(a) * r];
-  });
+/** From 0, 0 to the edge of an oval [x, y, rx, ry] in the direction a (radians). */
+export function edge([x, y, rx, ry], a) {
+  const c = Math.cos(a) / rx,
+    s = Math.sin(a) / ry,
+    p = c * c + s * s,
+    q = (c * x) / rx + (s * y) / ry,
+    d = q * q - p * ((x / rx) ** 2 + (y / ry) ** 2 - 1);
+  return d < 0 ? 0 : (q + Math.sqrt(d)) / p;
+}
+/**
+ * The oval that fits best to eight taps. taps = how far away the edge was in each direction, in degrees, or null without a good tap.
+ * Real fingers are early and late. So a wild tap counts less than a likely one, and where the taps say little the average eye helps out.
+ */
+export function oval(taps) {
+  const good = taps.map((r, i) => [r, (i * Math.PI) / 4]).filter(([r]) => r !== null),
+    o = [0, 0, SPOT.rx, SPOT.ry];
+  const wrong = () => {
+    if (o[2] < 1 || o[3] < 1) return Infinity;
+    let e = (o[0] / 0.6) ** 2 + (o[1] / 0.9) ** 2 + (Math.log(o[2] / SPOT.rx) / 0.15) ** 2 + (Math.log(o[3] / SPOT.ry) / 0.15) ** 2;
+    for (const [r, a] of good) {
+      const d = Math.abs(r - edge(o, a)) / 0.5;
+      e += d < 1 ? d * d : 2 * d - 1;
+    }
+    return e;
+  };
+  let best = wrong();
+  for (let step = 0.5; step > 0.01; step *= 0.6)
+    for (let moved = true; moved; ) {
+      moved = false;
+      for (let i = 0; i < 4; i++)
+        for (const d of [step, -step]) {
+          o[i] += d;
+          const e = wrong();
+          if (e < best - 1e-9) [best, moved] = [e, true];
+          else o[i] -= d;
+        }
+    }
+  return { x: o[0], y: o[1], rx: o[2], ry: o[3], good: good.length };
 }
 
 // ---------- where sight is lost in glaucoma ----------
@@ -68,7 +94,7 @@ export function arc(a0, a1, r1) {
   const ends = Array.from({ length: 13 }, (_, k) => line(a0 + ((a1 - a0) * k) / 12).at(-1));
   return [...line(a0), ...ends, ...line(a1).reverse()];
 }
-const ring = (x, y, rx, ry) =>
+export const ring = (x, y, rx, ry) =>
   Array.from({ length: 48 }, (_, k) => [x + rx * Math.cos((k * Math.PI) / 24), y + ry * Math.sin((k * Math.PI) / 24)]);
 
 /**

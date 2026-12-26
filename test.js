@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { measure, outline, fibre, arc, lost, tan, hides, SPOT, ENTER } from './eye.js';
+import { measure, oval, edge, fibre, arc, lost, tan, hides, SPOT, ENTER } from './eye.js';
 import { wake, fill, flow, reach } from './brain.js';
 import { words } from './words.js';
 
@@ -77,10 +77,16 @@ test('taps that cannot belong to a blind spot are refused', () => {
   assert.equal(measure([100, 320], [320, 100]), null);
   assert.equal(measure([0, 0], [0, 0]), null);
 });
-test('the outline goes through the measured points', () => {
-  const r = [30, 34, 41, 36, 29, 33, 40, 35],
-    o = outline(r);
-  r.forEach((v, i) => assert.ok(Math.abs(Math.hypot(...o[i * 9]) - v) < 1e-9));
+test('the oval finds the real hole, although fingers are early and late', () => {
+  const real = [0.4, -0.7, 2.5, 4],
+    taps = Array.from({ length: 8 }, (_, i) => edge(real, (i * Math.PI) / 4)),
+    far = (o) => Math.max(Math.abs(o.x - real[0]), Math.abs(o.y - real[1]), Math.abs(o.rx - real[2]), Math.abs(o.ry - real[3]));
+  assert.ok(far(oval(taps)) < 0.25, JSON.stringify(oval(taps)));
+  // one tap much too early, one missing
+  assert.ok(far(oval(taps.map((r, i) => (i === 1 ? r * 0.4 : i === 6 ? null : r)))) < 0.6);
+  // nothing measured: the average eye, and nobody may call it a measurement
+  const none = oval(Array(8).fill(null));
+  assert.deepEqual([none.good, none.x, none.y, none.rx, none.ry], [0, 0, 0, SPOT.rx, SPOT.ry]);
   assert.ok(Math.abs(hides(5.5, 15) - 1.44) < 0.01);
 });
 test('nerve fibres start at the optic disc, bend around the middle and never cross the horizontal line', () => {

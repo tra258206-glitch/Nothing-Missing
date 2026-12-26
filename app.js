@@ -266,22 +266,16 @@ const ride = (a, b, speed, at, taps, first) =>
     dot.hidden = false;
   });
 
-/** Without a measurement: average numbers, as large as the screen allows. */
-const average = () => {
-  const deg = Math.min(fix.room / 20.5, 48);
-  return {
-    deg,
-    away: deg / eye.tan(1),
-    dx: eye.SPOT.x * deg,
-    dy: eye.SPOT.y * deg,
-    radii: Array.from({ length: 8 }, (_, i) => {
-      const a = (i * Math.PI) / 4,
-        { rx, ry } = eye.SPOT;
-      return ((rx * ry) / Math.hypot(ry * Math.cos(a), rx * Math.sin(a))) * deg;
-    }),
-    average: true,
-  };
-};
+/** An average hole at this place, for people without a good measurement. */
+const usual = (deg, x = eye.SPOT.x * deg, y = eye.SPOT.y * deg) => ({
+  deg,
+  away: deg / eye.tan(1),
+  x,
+  y,
+  rx: eye.SPOT.rx * deg,
+  ry: eye.SPOT.ry * deg,
+  average: true,
+});
 
 function open() {
   back = document.activeElement;
@@ -366,56 +360,55 @@ async function find() {
       ),
     ]);
     if (!again) {
-      spot = average();
+      spot = usual(Math.min(fix.room / 20.5, 48)); // as large as the screen allows
       return;
     }
   }
   const dx = m.mid,
     dy = m.mid * 0.097,
-    radii = Array(8).fill(null),
+    taps = Array(8).fill(null),
     todo = [0, 4, 2, 6, 1, 5, 3, 7].sort(() => Math.random() - 0.5),
     tries = Array(8).fill(0),
-    pace = 1.35 * m.deg;
+    pace = 1.35; // degrees per second
+  let early = false;
   Object.assign(dot.style, { width: `${size * 0.8}px`, height: `${size * 0.8}px` });
   while (todo.length) {
     const i = todo.shift(),
-      v = (i * Math.PI) / 4;
-    tell('shapeT');
+      v = (i * Math.PI) / 4,
+      likely = eye.edge([0, 0, eye.SPOT.rx, eye.SPOT.ry], v);
+    tell(early ? 'early' : 'shapeT');
     said.textContent += `\n${8 - todo.length} / 8`;
-    await wait(500 + Math.random() * 500);
-    const [r] = await ride(0.25 * m.deg, 7.2 * m.deg, pace, (d) => [dx + Math.cos(v) * d, dy + Math.sin(v) * d], 1);
-    const real = r === undefined ? null : r - 0.32 * pace; // the finger is about a third of a second late
-    if (real !== null && real > 0.9 * m.deg) radii[i] = real;
+    await wait((early ? 1400 : 500) + Math.random() * 500);
+    const [r] = await ride(0.25 * m.deg, 7.2 * m.deg, pace * m.deg, (d) => [dx + Math.cos(v) * d, dy + Math.sin(v) * d], 1);
+    const real = r === undefined ? null : r / m.deg - 0.32 * pace; // the finger is about a third of a second late
+    early = real !== null && real < likely * 0.5;
+    if (real !== null && !early && real < likely * 1.8) taps[i] = real;
     else if (tries[i]++ < 1) todo.push(i);
   }
-  const { rx, ry } = eye.SPOT,
-    usual = (i) => ((rx * ry) / Math.hypot(ry * Math.cos((i * Math.PI) / 4), rx * Math.sin((i * Math.PI) / 4))) * m.deg;
-  spot = {
-    deg: m.deg,
-    away: m.away,
-    dx,
-    dy,
-    radii: radii.map((r, i) => Math.min(usual(i) * 1.7, Math.max(usual(i) * 0.5, r ?? usual(i)))),
-  };
+  const o = eye.oval(taps);
+  if (o.good > 4) spot = { deg: m.deg, away: m.away, x: dx + o.x * m.deg, y: dy + o.y * m.deg, rx: o.rx * m.deg, ry: o.ry * m.deg, good: o.good };
+  else {
+    // never call it a measurement when most of it was not measured
+    tell();
+    const again = await card('', (done) => [
+      head('fewH'),
+      para('fewP', { n: o.good }),
+      actions(
+        button('retry', () => done(true), 'big'),
+        button('average', () => done(false)),
+      ),
+    ]);
+    if (again) return find();
+    spot = usual(m.deg, dx, dy);
+  }
 }
 
 /** The hole on the screen: middle, half width and height, outline. */
 function hole() {
-  const o = eye.outline(spot.radii),
-    xs = o.map((p) => p[0]),
-    ys = o.map((p) => p[1]),
-    x0 = Math.min(...xs),
-    x1 = Math.max(...xs),
-    y0 = Math.min(...ys),
-    y1 = Math.max(...ys),
-    s = side();
-  return {
-    x: fix.x + s * (spot.dx + (x0 + x1) / 2),
-    y: fix.y + spot.dy + (y0 + y1) / 2,
-    rx: (x1 - x0) / 2,
-    ry: (y1 - y0) / 2,
-    shape: o.map((p) => [fix.x + s * (spot.dx + p[0]), fix.y + spot.dy + p[1]]),
-  };
+  const x = fix.x + side() * spot.x,
+    y = fix.y + spot.y,
+    { rx, ry } = spot;
+  return { x, y, rx, ry, shape: eye.ring(x, y, rx, ry) };
 }
 
 async function result() {
@@ -428,9 +421,9 @@ async function result() {
     trace(c, h.shape);
     c.fill();
   });
-  const size = { w: number((2 * h.rx) / spot.deg, 1), h: number((2 * h.ry) / spot.deg, 1), d: number(spot.away / ppcm()) };
+  const size = { w: number((2 * h.rx) / spot.deg, 1), h: number((2 * h.ry) / spot.deg, 1), d: number(spot.away / ppcm()), n: spot.good };
   const p = card('low', (done) => [
-    head('resultH'),
+    head(spot.average ? 'averageH' : 'resultH'),
     para(spot.average ? 'resultAvg' : 'resultSize', size),
     ...(tight ? [] : [para('resultGone')]),
     para('resultBig', { m: number(1.7 / (2 * eye.tan(h.ry / spot.deg))) }),
