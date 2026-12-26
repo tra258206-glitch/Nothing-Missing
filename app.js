@@ -98,21 +98,29 @@ const trace = (c, points) => {
 };
 
 // ---------- front page ----------
+const SUN = 0.1;
 function hero() {
-  const box = $('#hero').getBoundingClientRect(),
-    c = $('#retina'),
+  const page = $('#hero'),
+    look = () => {
+      const b = page.getBoundingClientRect(),
+        q = $('#cross').getBoundingClientRect();
+      return [b, q.x + q.width / 2 - b.x, q.y + q.height / 2 - b.y];
+    };
+  let [box, x, y] = look();
+  const room = left ? x : box.width - x;
+  // far enough apart to go out at a normal distance: about 50 cm at a computer, 17 to 30 cm with a phone
+  const far = Math.min(matchMedia('(pointer: coarse)').matches ? 880 : 600, (room - 14) / 1.1, box.width > 700 ? box.width * 0.62 : 1e9),
+    away = far / ppcm() / eye.tan(eye.SPOT.x);
+  $('#below').textContent = t('closer', { d: number(away > 35 ? Math.round(away / 5) * 5 : away) });
+  [box, x, y] = look(); // the words may have moved the cross
+  const c = $('#retina'),
     k = Math.min(2, devicePixelRatio || 1),
     g = c.getContext('2d');
   c.width = box.width * k;
   c.height = box.height * k;
   g.scale(k, k);
-  const q = $('#cross').getBoundingClientRect(),
-    x = q.x + q.width / 2 - box.x,
-    y = q.y + q.height / 2 - box.y,
-    room = left ? x : box.width - x;
-  // far enough apart to go out at a normal distance: about 50 cm at a computer, 17 to 30 cm with a phone
-  const far = Math.min(matchMedia('(pointer: coarse)').matches ? 880 : 600, (room - 14) / 1.14, box.width > 700 ? box.width * 0.62 : 1e9);
-  art.retina(g, box.width, box.height, [x, y], [x + side() * far, y + far * 0.097], far * 0.14);
+  // no two eyes are the same and nobody keeps perfectly still, so the sun is much smaller than the hole
+  art.retina(g, box.width, box.height, [x, y], [x + side() * far, y + far * 0.097], far * SUN);
 }
 
 function speak() {
@@ -338,18 +346,20 @@ async function find() {
     tell('gone');
     await wait(1100);
     const out = await ride(a, b, speed, line, 2, 'back');
+    let why = ['never', 'far', 'odd'][out.length]; // far: it went out, but the screen ended before it came back
     if (out.length === 2) {
       tell('again');
       await wait(1700);
       tell('gone');
       const home = await ride(b, a, speed, line, 2, 'back');
       if (home.length === 2) m = eye.measure(out, home);
+      else why = 'far';
     }
     if (m) break;
     tell();
     const again = await card('', (done) => [
-      head(out.length ? 'oddH' : 'neverH'),
-      para(out.length ? 'oddP' : 'neverP'),
+      head(why === 'never' ? 'neverH' : 'oddH'),
+      para(`${why}P`),
       actions(
         button('retry', () => done(true), 'big'),
         button('average', () => done(false)),
@@ -440,7 +450,7 @@ async function result() {
   return p;
 }
 /** Pixels per centimetre, a guess: the browser does not say. Only used to tell how far away the eye is. */
-const ppcm = () => (matchMedia('(pointer: coarse)').matches ? 62 : 44);
+const ppcm = () => (matchMedia('(pointer: coarse)').matches ? (Math.min(innerWidth, innerHeight) < 600 ? 62 : 52) : 44);
 
 // ---------- you against the machine ----------
 const KINDS = ['there', 'whole', 'dark'];
