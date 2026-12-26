@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; connect-src 'self'; style-src 'self'; font-src data:; img-src 'self' data: blob:; base-uri 'none'; form-action 'none'">
+<title>Nothing Missing</title>
+<meta name="description" content="There is a hole in your sight and your brain is hiding it. Find it in a minute, compete with a neural network, and see how glaucoma hides things.">
+<meta name="theme-color" content="#4a0e2c">
+<meta property="og:title" content="Nothing Missing">
+<meta property="og:description" content="There is a hole in your sight. Your brain is hiding it.">
+<meta property="og:image" content="screenshot.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23e2542f'/%3E%3Ccircle cx='22' cy='17' r='6' fill='%23fff3c2'/%3E%3Cpath d='M8 12v8M4 16h8' stroke='%232a0b1e' stroke-width='2.4'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="hero" id="hero">
+  <canvas id="retina" aria-hidden="true"></canvas>
+  <div class="bar"><strong data-t="name"></strong><button class="plain" id="lang" data-t="other"></button></div>
+  <h1><span data-t="h1a"></span> <span data-t="h1b"></span> <span data-t="h1c"></span></h1>
+  <p class="here" id="above"></p>
+  <i class="cross" id="cross" aria-hidden="true"></i>
+  <p class="here" id="below" data-t="closer"></p>
+  <div class="go"><button class="big" id="find" data-t="find"></button><button class="plain" id="eye"></button></div>
+</header>
+
+<main>
+  <section class="game">
+    <p class="aside" data-t="sun"></p>
+    <div>
+      <h2 data-t="gameH"></h2>
+      <p data-t="gameP"></p>
+      <p><button class="big" id="play" data-t="gameGo"></button></p>
+      <p class="small" data-t="gameNote"></p>
+    </div>
+    <div class="five" id="five" aria-hidden="true"></div>
+  </section>
+
+  <section class="eyes" id="eyes">
+    <h2 data-t="eyesH"></h2>
+    <p class="lead" data-t="eyesP"></p>
+    <div class="view">
+      <div class="frame" id="frame"><canvas id="scene" width="1200" height="800" role="img"></canvas><i class="cross" id="gaze" aria-hidden="true"></i><p class="busy" id="busy" data-t="busy" hidden></p></div>
+      <div class="panel">
+        <p id="missing" aria-live="polite"></p>
+        <div class="stages" id="stages" role="radiogroup" aria-labelledby="note"></div>
+        <p id="note"></p>
+        <div class="seg" id="views" role="radiogroup" aria-labelledby="missing"></div>
+        <div class="row" id="places"><input type="file" id="file" accept="image/*" hidden></div>
+        <p class="small"><span data-t="look"></span> <span data-t="photoNote"></span></p>
+        <p><button class="plain" id="save" data-t="save"></button></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="facts">
+    <div>
+      <h2 data-t="factsH"></h2>
+      <p data-t="factsP"></p>
+      <p data-t="factsQ"></p>
+      <p data-t="factsR"></p>
+    </div>
+    <dl class="bars" id="bars"></dl>
+  </section>
+
+  <section class="twins">
+    <div>
+      <h2 data-t="twinH"></h2>
+      <p data-t="twinP"></p>
+      <p data-t="twinQ"></p>
+    </div>
+    <div class="worlds" id="worlds"><b data-t="twinA"></b><b data-t="twinB"></b><b data-t="twinC"></b></div>
+  </section>
+
+  <section class="how">
+    <h2 data-t="howH"></h2>
+    <div class="cols">
+      <div><h3 data-t="how1h"></h3><p data-t="how1"></p></div>
+      <div><h3 data-t="how2h"></h3><p id="how2"></p></div>
+      <div><h3 data-t="how3h"></h3><p data-t="how3"></p></div>
+      <div><h3 data-t="how4h"></h3><p data-t="how4"></p></div>
+    </div>
+    <h3 data-t="sources"></h3>
+    <ul class="sources">
+      <li><a href="https://pubmed.ncbi.nlm.nih.gov/23415421/">Crabb et al. 2013, How does glaucoma look? Ophthalmology 120</a></li>
+      <li><a href="https://www.cdc.gov/vision-health/about-eye-disorders/glaucoma.html">CDC, About glaucoma</a></li>
+      <li><a href="https://doi.org/10.1038/s41598-019-57204-1">Li et al. 2020, Virtual chinrest. Scientific Reports 10</a></li>
+      <li><a href="https://doi.org/10.1371/journal.pone.0151194">Raman, Sarkar 2016, Predictive coding: filling-in at the blind spot. PLoS ONE 11</a></li>
+      <li><a href="https://doi.org/10.1038/228477a0">Blakemore, Cooper 1970, Development of the brain depends on the visual environment. Nature 228</a></li>
+      <li><a href="https://doi.org/10.1016/j.visres.2009.04.029">Jansonius et al. 2009, Nerve fibre paths. Vision Research 49</a></li>
+    </ul>
+    <p><a href="https://github.com/tra258206-glitch/Nothing-Missing" data-t="code"></a></p>
+  </section>
+</main>
+
+<div class="stage" id="stage" role="dialog" aria-modal="true" hidden>
+  <canvas id="board"></canvas>
+  <i class="dot" id="dot" hidden></i>
+  <i class="cross" id="fix"></i>
+  <p class="say" id="say" aria-live="assertive"></p>
+  <div class="card" id="card" hidden></div>
+  <button class="plain shut" id="shut" data-t="close"></button>
+</div>
+<noscript><p>This page needs JavaScript: it draws, measures and thinks on your own device.</p></noscript>
+<script type="module" src="app.js"></script>
+</body>
+</html>
