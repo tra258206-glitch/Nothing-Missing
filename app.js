@@ -224,7 +224,7 @@ const card = (cls, fill) =>
       no(STOP);
     };
     box.className = `card ${cls}`;
-    box.style.width = '';
+    box.style.cssText = '';
     $('#fix').hidden = cls !== 'low';
     box.replaceChildren(...fill(done));
     box.hidden = false;
@@ -425,21 +425,27 @@ async function result() {
   const p = card('low', (done) => [
     head(spot.average ? 'averageH' : 'resultH'),
     para(spot.average ? 'resultAvg' : 'resultSize', size),
-    ...(tight ? [] : [para('resultGone')]),
+    para('resultGone'),
     para('resultBig', { m: number(1.7 / (2 * eye.tan(h.ry / spot.deg))) }),
     actions(
       button('toGame', () => done('game'), 'big'),
       button('measure', () => done('again')),
     ),
   ]);
+  // the words stand beside the orange shape, on the side with more room, never on top of it
+  const before = h.x - h.rx,
+    after = innerWidth - h.x - h.rx;
+  let right = left && tight;
   if (tight) box.style.width = `${Math.max(250, Math.min(420, Math.abs(h.x - fix.x) - h.rx + fix.x * (left ? 0 : 1) - 34))}px`;
-  if (left && tight) {
-    box.style.marginLeft = 'auto';
-    box.style.right = '20px';
-  } else {
-    box.style.marginLeft = '';
-    box.style.right = '';
+  else if (innerWidth > innerHeight) {
+    right = after > before;
+    box.style.width = `${Math.min(640, Math.max(before, after) - 48)}px`;
   }
+  if (right) Object.assign(box.style, { marginLeft: 'auto', right: '20px' });
+  // small screens: leave out what is nice but not needed, before the words touch the cross or the shape
+  const extra = [...box.querySelectorAll('p')].slice(1),
+    top = Math.max(fix.y + 22, innerWidth > innerHeight ? 0 : h.y + h.ry);
+  while (extra.length && (box.scrollHeight > box.clientHeight + 2 || box.querySelector('h2').getBoundingClientRect().top < top)) extra.pop().remove();
   return p;
 }
 /** Pixels per centimetre, a guess: the browser does not say. Only used to tell how far away the eye is. */
@@ -555,7 +561,7 @@ async function game() {
     const other = await net;
     if (now !== visit) throw STOP; // closed while the network was thinking
     const same = other.pick === mine;
-    both.push({ mine: cutout(k, g, mine, 160)[0], other: other.canvas, same });
+    both.push({ mine: cutout(k, g, mine, 160)[0], other: other.canvas, same, fooled: mine === 'whole' });
     await card('wide', (done) => [
       head(same ? 'same' : 'differ'),
       make(
@@ -582,7 +588,7 @@ async function game() {
       make('span', { textContent: t('net') }),
       ...both.map((b) => copy(b.other)),
     ),
-    para('endP'),
+    para(both.every((b) => b.fooled) ? 'endP' : 'endQ'),
     actions(
       button('endGo', () => done('eyes'), 'big'),
       button('endAgain', () => done('again')),

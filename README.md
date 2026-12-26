@@ -14,7 +14,7 @@ The last part is not a game. Glaucoma makes such holes. [Half of the people who 
 
 ## Three things to do
 
-1. **Find it.** A dot moves away from the cross. Tap when it vanishes and when it comes back. Then eight dots come out of the hole and draw its shape. You learn how big it is and how far away you sit.
+1. **Find it.** A dot moves away from the cross. Tap when it vanishes and when it comes back. Then eight dots come out of the hole, and the page draws the oval that fits their edge best. You learn how big it is and how far away you sit.
 2. **You against the machine.** Five pictures appear with something hidden exactly in your blind spot: a cat, a broken bar, a patch on stripes, a ring, a child at a wall. Say what you saw. The network gets the same picture with the same hole cut out and paints its own guess, live. Do you two agree?
 3. **Through other eyes.** A street and a staircase, or your own photo, with the losses of glaucoma in four stages. Switch between what is there, how posters draw it (black) and how it may feel (painted over by the network). The page lists what is missing right now: the child, the ball, the cat. Tap the picture to look somewhere else.
 
@@ -72,7 +72,24 @@ On 100 real photos ([BSDS500](https://github.com/BIDS/BSDS500), test part) that 
 
 The network was closer than the flowing colours on 81 of 100 photos and closer than Telea's method on 81. Its guesses are blurred: when many things could be in the hole, a safe guess is a soft one.
 
-**Limits.** This is an experiment, not an eye test: it cannot find a disease, and it cannot tell you that your eyes are fine. The measuring was tested with a simulated eye; a study with many real people is still to come. The stages are typical shapes, not a forecast. Large losses are painted as blur because the network has nothing to go by, and how that really feels nobody can show on a screen.
+## What real people saw
+
+Eight people tried it, five on a phone and three on a laptop. No names were written down. For seven of them the page could measure the blind spot. The eighth saw the dot from the start in almost every direction; the page now says so instead of showing an average.
+
+| seven people | smallest | largest |
+| --- | --- | --- |
+| width | 4.8° | 6.5° |
+| height | 6.0° | 8.6° |
+
+Are these differences between eyes, or only between fingers? One person measured the same eye three times. The three results were at most 0.4° apart, while people were up to 1.7° apart in width and 2.6° in height. So chance taps are probably not the main reason. But a finger that is 0.3 seconds slower makes the spot look about 0.6° bigger, and the page lets every blind spot start at the same angle, 13.5°. Part of the differences can still come from the method, and only one person repeated the test.
+
+Five of the seven used an earlier version of the page. Their taps were read from the screenshots and put into the sums that the page uses now.
+
+Three people also played against the machine, two of them in the earlier version. In 10 of their 15 answers they saw the same as the network. Twice somebody saw a dark hole, and three times somebody saw the hidden thing.
+
+## Limits
+
+This is an experiment, not an eye test: it cannot find a disease, and it cannot tell you that your eyes are fine. The measuring was tested with a simulated eye and eight people, and that is not a study. The stages are typical shapes, not a forecast. Large losses are painted as blur because the network has nothing to go by, and how that really feels nobody can show on a screen.
 
 ## Run it, test it, train it
 
@@ -101,6 +118,10 @@ clang --target=wasm32 -O3 -msimd128 -mbulk-memory -ffast-math -nostdlib -Wl,--no
 
 ## Credits
 
-Everything was made for the NeuroAI Hackathon, December 2026. Built together with Claude, an AI assistant by Anthropic, which wrote most of the code, the drawings and the texts with us. Fonts: [Optician Sans](https://optician-sans.com) (ANTI Hamar and Fábio Duarte Martins), made from the letters of the eye chart, [Atkinson Hyperlegible Next](https://www.brailleinstitute.org/freefont/) (Braille Institute), made for people who see badly, and [Be Vietnam Pro](https://github.com/bettergui/BeVietnamPro), all under the SIL Open Font License. BSDS500 (Arbeláez et al., UC Berkeley) was used only to measure and is not part of this repository. Code: [MIT](LICENSE).
+Everything was made for the NeuroAI Hackathon, December 2026. Claude, an AI assistant by Anthropic, suggested the idea, made the code, the drawings and the texts, and worked out the numbers from the testers' screenshots.
+
+**My own part:** I asked my friends to try the page and wrote down their results, measured my own eye three times, asked why the blind spot is different from person to person, and wrote my answer for the Devpost page.
+
+Fonts: [Optician Sans](https://optician-sans.com) (ANTI Hamar and Fábio Duarte Martins), made from the letters of the eye chart, [Atkinson Hyperlegible Next](https://www.brailleinstitute.org/freefont/) (Braille Institute), made for people who see badly, and [Be Vietnam Pro](https://github.com/bettergui/BeVietnamPro), all under the SIL Open Font License. BSDS500 (Arbeláez et al., UC Berkeley) was used only to measure and is not part of this repository. Code: [MIT](LICENSE).
 
 If something about your sight worries you, see an eye doctor.
